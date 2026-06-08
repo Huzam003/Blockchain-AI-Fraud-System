@@ -8,8 +8,9 @@ __pycache__/
 data/*.db
 data/keys_*/*.pem
 
-# Ignore cloned sub-repos
+# Ignore cloned sub-repos and agent configs
 claude-skills/
+.agents/
 
 # Keep data directory structure
 !data/.gitkeep
