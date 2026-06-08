@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Wallets{% endblock %}
+{% block content %}
+
+<section class="page-head">
+    <h1>Wallets</h1>
+    <p class="subtitle">ECDSA SECP256K1 - the same curve Bitcoin uses</p>
+</section>
+
+<div class="grid-2">
+    <section class="panel">
+        <h2 class="panel-title">Create new wallet</h2>
+        <form method="POST" action="{{ url_for('wallet_create') }}" class="form-row">
+            <input type="text" name="label" placeholder="Optional label (e.g. Alice)" />
+            <button type="submit" class="btn-primary">Generate Keypair</button>
+        </form>
+        <p class="hint">A fresh ECDSA private key is generated and stored in <code>data/keys_{{ port }}/</code>.</p>
+    </section>
+
+    <section class="panel">
+        <h2 class="panel-title">Import wallet (restore from PEM)</h2>
+        <form method="POST" action="{{ url_for('wallet_import') }}" enctype="multipart/form-data" class="form-row">
+            <input type="text" name="label" placeholder="Label" />
+            <input type="file" name="keyfile" accept=".pem" required />
+            <button type="submit" class="btn-primary">Import</button>
+        </form>
+        <p class="hint">Upload a previously-exported <code>.pem</code> file to restore a wallet on this node.</p>
+    </section>
+</div>
+
+<section class="panel">
+    <h2 class="panel-title">Known wallets ({{ wallets|length }})</h2>
+    {% if wallets %}
+    <div class="wallet-grid">
+        {% for w in wallets %}
+        <a class="wallet-card-link" href="{{ url_for('wallet_detail', address=w.address) }}">
+            <div class="wallet-card">
+                <div class="wallet-label">{{ w.label or "untitled" }}</div>
+                <div class="wallet-addr">
+                    <span class="dim">addr</span>
+                    <code>{{ w.address }}</code>
+                </div>
+                <div class="wallet-balance">
+                    <span class="dim">balance</span>
+                    <strong>{{ "%.2f"|format(w.balance) }}</strong>
+                    <span class="unit">CRY</span>
+                </div>
+                <div class="wallet-actions">
+                    <span class="wallet-action">View history →</span>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">No wallets yet. Create the first one above.</p>
+    {% endif %}
+</section>
+
+<style>
+.wallet-card-link { text-decoration: none; color: inherit; }
+.wallet-card-link:hover .wallet-card { border-color: var(--accent); }
+.wallet-card { transition: border-color 0.15s; }
+.wallet-actions {
+    margin-top: 0.85rem;
+    padding-left: 0.75rem;
+}
+.wallet-action {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--accent);
+}
+</style>
+
+{% endblock %}

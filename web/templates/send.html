@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Send{% endblock %}
+{% block content %}
+
+<section class="page-head">
+    <h1>Send Transaction</h1>
+    <p class="subtitle">Signed with ECDSA - verified before mining - checked by fraud engine</p>
+</section>
+
+<section class="panel">
+    {% if wallets|length < 2 %}
+        <p class="empty">You need at least two wallets on this node to send. <a href="{{ url_for('wallet_page') }}">Create wallets →</a></p>
+    {% else %}
+    <form method="POST" action="{{ url_for('send_submit') }}" class="form-vertical">
+
+        <label>
+            <span>From</span>
+            <select name="sender" required>
+                {% for w in wallets %}
+                <option value="{{ w.address }}">{{ w.label }} - {{ w.address[:16] }}... - {{ "%.2f"|format(w.balance) }} CRY</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>
+            <span>To</span>
+            <select name="receiver" required>
+                {% for w in wallets %}
+                <option value="{{ w.address }}">{{ w.label }} - {{ w.address[:16] }}...</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>
+            <span>Amount</span>
+            <input type="number" name="amount" step="0.01" min="0.01" required placeholder="0.00" />
+        </label>
+
+        <button type="submit" class="btn-primary btn-large">Sign &amp; Broadcast</button>
+
+        <div class="flow-diagram">
+            <span class="flow-step">Sign (ECDSA)</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">Fraud check</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">Mempool</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">Gossip peers</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-step">Mined into block</span>
+        </div>
+    </form>
+    {% endif %}
+</section>
+
+{% endblock %}

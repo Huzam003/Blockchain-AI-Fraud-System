@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+
+<section class="page-head">
+    <h1>Analytics</h1>
+    <p class="subtitle">Live chain metrics - auto-refresh every 5 s</p>
+</section>
+
+<div class="grid-2">
+    <section class="panel">
+        <h2 class="panel-title">Cumulative Transactions</h2>
+        <canvas id="chart-cumulative" height="200"></canvas>
+    </section>
+
+    <section class="panel">
+        <h2 class="panel-title">Transactions per Block</h2>
+        <canvas id="chart-perblock" height="200"></canvas>
+    </section>
+
+    <section class="panel">
+        <h2 class="panel-title">Transaction Volume per Block</h2>
+        <canvas id="chart-volume" height="200"></canvas>
+    </section>
+
+    <section class="panel">
+        <h2 class="panel-title">Risk Distribution</h2>
+        <canvas id="chart-risk" height="200"></canvas>
+    </section>
+</div>
+
+<section class="panel">
+    <h2 class="panel-title">Mining Difficulty Trend (Nonce per Block)</h2>
+    <canvas id="chart-nonce" height="120"></canvas>
+    <p class="hint">Higher nonce = miner had to try more attempts to find a valid hash.</p>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const COL = {
+    accent: '#00ff9d',
+    cyan: '#00d4ff',
+    warn: '#ffb454',
+    bad: '#ff4d6d',
+    line: '#232b38',
+    dim: '#8b95a3',
+};
+
+Chart.defaults.color = COL.dim;
+Chart.defaults.borderColor = COL.line;
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+
+let charts = {};
+
+function makeLine(ctx, labels, data, color, label) {
+    return new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                label, data, borderColor: color, backgroundColor: color + '22',
+                fill: true, tension: 0.3, pointRadius: 3, borderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } },
+        }
+    });
+}
+
+function makeBar(ctx, labels, data, colors, label) {
+    return new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets: [{ label, data, backgroundColor: colors }] },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } },
+        }
+    });
+}
+
+function makeDoughnut(ctx, labels, data, colors) {
+    return new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+}
+
+async function loadAnalytics() {
+    const r = await fetch('/api/analytics');
+    const a = await r.json();
+    const labels = a.blocks_series.map(b => '#' + b.index);
+
+    if (charts.cumulative) Object.values(charts).forEach(c => c.destroy());
+
+    charts.cumulative = makeLine(
+        document.getElementById('chart-cumulative'),
+        labels,
+        a.blocks_series.map(b => b.cumulative_tx),
+        COL.accent, 'cumulative tx'
+    );
+
+    charts.perblock = makeBar(
+        document.getElementById('chart-perblock'),
+        labels,
+        a.blocks_series.map(b => b.tx_count),
+        labels.map(() => COL.cyan),
+        'tx per block'
+    );
+
+    charts.volume = makeBar(
+        document.getElementById('chart-volume'),
+        a.tx_volume.map(v => '#' + v.block),
+        a.tx_volume.map(v => v.volume),
+        a.tx_volume.map(() => COL.warn),
+        'CRY volume'
+    );
+
+    charts.risk = makeDoughnut(
+        document.getElementById('chart-risk'),
+        Object.keys(a.risk_buckets),
+        Object.values(a.risk_buckets),
+        [COL.accent, COL.warn, COL.bad]
+    );
+
+    charts.nonce = makeLine(
+        document.getElementById('chart-nonce'),
+        labels,
+        a.blocks_series.map(b => b.nonce),
+        COL.bad, 'nonce'
+    );
+}
+
+loadAnalytics();
+setInterval(loadAnalytics, 5000);
+</script>
+{% endblock %}

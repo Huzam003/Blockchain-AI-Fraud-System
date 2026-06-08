@@ -1,0 +1,15 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Databases and key directories
+data/*.db
+data/keys_*/*.pem
+
+# Ignore cloned sub-repos
+claude-skills/
+
+# Keep data directory structure
+!data/.gitkeep

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}API Docs{% endblock %}
+{% block content %}
+
+<section class="page-head">
+    <h1>API Reference</h1>
+    <p class="subtitle">REST endpoints exposed by every ChainNode node</p>
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">Chain Inspection</h2>
+    <div class="api-row">
+        <span class="method get">GET</span>
+        <code>/chain</code>
+        <span class="api-desc">Full chain as JSON - used by peers for sync</span>
+    </div>
+    <div class="api-row">
+        <span class="method get">GET</span>
+        <code>/mempool</code>
+        <span class="api-desc">Currently pending transactions</span>
+    </div>
+    <div class="api-row">
+        <span class="method get">GET</span>
+        <code>/stats</code>
+        <span class="api-desc">Node status: chain length, peers, fraud stats</span>
+    </div>
+    <div class="api-row">
+        <span class="method get">GET</span>
+        <code>/api/analytics</code>
+        <span class="api-desc">Time-series data for charts</span>
+    </div>
+    <div class="api-row">
+        <span class="method get">GET</span>
+        <code>/api/explain/&lt;tx_id&gt;</code>
+        <span class="api-desc">ML feature breakdown for a specific transaction</span>
+    </div>
+    <div class="api-row">
+        <span class="method get">GET</span>
+        <code>/api/peer_health</code>
+        <span class="api-desc">Ping all peers, report online/offline status</span>
+    </div>
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">P2P Network</h2>
+    <div class="api-row">
+        <span class="method post">POST</span>
+        <code>/tx/receive</code>
+        <span class="api-desc">Receive a gossiped transaction from a peer</span>
+    </div>
+    <div class="api-row">
+        <span class="method post">POST</span>
+        <code>/block/receive</code>
+        <span class="api-desc">Receive a freshly-mined block from a peer</span>
+    </div>
+    <div class="api-row">
+        <span class="method post">POST</span>
+        <code>/peers/register</code>
+        <span class="api-desc">Register this URL with a peer node - body: {"url": "..."}</span>
+    </div>
+    <div class="api-row">
+        <span class="method get">GET</span>
+        <code>/peers/list</code>
+        <span class="api-desc">List currently registered peers</span>
+    </div>
+</section>
+
+
+
+<style>
+.api-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+}
+.method {
+    padding: 0.25rem 0.6rem;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    min-width: 50px;
+    text-align: center;
+}
+.method.get { background: rgba(0,212,255,0.15); color: var(--accent-2); }
+.method.post { background: rgba(0,255,157,0.15); color: var(--accent); }
+.api-desc { color: var(--text-dim); font-size: 0.88rem; }
+.btn-link {
+    display: inline-block;
+    padding: 0.6rem 1.1rem;
+    border: 1px solid var(--accent-2);
+    border-radius: 4px;
+    color: var(--accent-2);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.btn-link:hover { background: var(--accent-2); color: var(--bg); }
+</style>
+
+{% endblock %}

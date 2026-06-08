@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Fraud Detection{% endblock %}
+{% block content %}
+
+<section class="page-head" style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h1>Fraud Detection</h1>
+        <p class="subtitle">Hybrid two-layer engine - click any flagged transaction to see why</p>
+    </div>
+    <img src="{{ url_for('static', filename='images/shield_security_1780336144613.png') }}" alt="3D Security Shield" style="height: 120px; object-fit: contain;">
+</section>
+
+<div class="grid-2">
+    <section class="panel">
+        <h2 class="panel-title">Layer 1 - Rule-Based</h2>
+        <ul class="rule-list">
+            <li><span class="dot-rule"></span> Signature must verify (ECDSA)</li>
+            <li><span class="dot-rule"></span> Sender ≠ receiver</li>
+            <li><span class="dot-rule"></span> Amount &gt; 0 and ≤ 10,000</li>
+            <li><span class="dot-rule"></span> No double-spend (tx_id uniqueness)</li>
+            <li><span class="dot-rule"></span> Sender / receiver not blacklisted</li>
+            <li><span class="dot-rule"></span> Burst rate &lt; 5 tx / 10 s per wallet</li>
+        </ul>
+    </section>
+
+    <section class="panel">
+        <h2 class="panel-title">Layer 2 - Isolation Forest</h2>
+        <div class="ml-status">
+            <div class="status-pill {% if stats.ml_trained %}status-good{% else %}status-warn{% endif %}">
+                {% if stats.ml_trained %}● TRAINED{% else %}○ AWAITING DATA{% endif %}
+            </div>
+            <p class="hint">Trains on confirmed transactions. Outputs risk score 0-100. Auto-retrains every 50 new transactions.</p>
+        </div>
+        <div class="fraud-stats">
+            <div class="fraud-row"><span>Training samples</span><strong>{{ stats.ml_training_size }}</strong></div>
+            <div class="fraud-row"><span>Evaluated</span><strong>{{ stats.total_evaluated }}</strong></div>
+            <div class="fraud-row"><span>Rejected</span><strong>{{ stats.total_rejected }}</strong></div>
+            <div class="fraud-row"><span>Flagged (medium)</span><strong>{{ stats.total_flagged }}</strong></div>
+        </div>
+    </section>
+</div>
+
+<section class="panel">
+    <h2 class="panel-title">Blacklisted Wallets</h2>
+    {% if flagged_wallets %}
+    <table class="tx-table">
+        <thead><tr><th>Public Key</th><th>Reason</th><th>Flagged At</th></tr></thead>
+        <tbody>
+        {% for f in flagged_wallets %}
+        <tr>
+            <td><code>{{ f.public_key[:50] }}...</code></td>
+            <td>{{ f.reason }}</td>
+            <td>{{ f.flagged_at|int }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No wallets blacklisted yet.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">High-Risk Transactions (in chain) <span class="hint">click for explanation</span></h2>
+    {% if flagged_tx %}
+    <table class="tx-table">
+        <thead><tr><th>Tx</th><th>Block</th><th>Sender</th><th>Receiver</th><th>Amount</th><th>Risk</th></tr></thead>
+        <tbody>
+        {% for tx in flagged_tx %}
+        <tr class="explain-row" data-txid="{{ tx.tx_id }}">
+            <td><code>{{ tx.tx_id[:10] }}...</code></td>
+            <td>#{{ tx.block }}</td>
+            <td><code>{{ tx.sender }}</code></td>
+            <td><code>{{ tx.receiver }}</code></td>
+            <td>{{ "%.2f"|format(tx.amount) }}</td>
+            <td><span class="risk risk-{{ 'high' if tx.risk>75 else 'med' }}">{{ "%.1f"|format(tx.risk) }}</span></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No high-risk transactions detected.</p>
+    {% endif %}
+</section>
+
+<section class="panel" id="explanation-panel" style="display:none;">
+    <h2 class="panel-title">Why was this transaction flagged?</h2>
+    <p class="hint">Each feature's deviation from the training mean. Higher Z-score = more anomalous.</p>
+    <div id="explanation-body"></div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.explain-row').forEach(row => {
+    row.style.cursor = 'pointer';
+    row.addEventListener('click', async () => {
+        const txid = row.dataset.txid;
+        const r = await fetch('/api/explain/' + txid);
+        const data = await r.json();
+        const panel = document.getElementById('explanation-panel');
+        const body = document.getElementById('explanation-body');
+        if (!data.explanation || !data.explanation.trained) {
+            body.innerHTML = '<p class="empty">ML model is not trained yet. Need at least 20 confirmed transactions.</p>';
+        } else {
+            body.innerHTML = `
+                <p style="margin-bottom:1rem;">Transaction <code>${txid.slice(0,12)}...</code> - risk score
+                    <span class="risk risk-${data.risk_score>75?'high':(data.risk_score>40?'med':'low')}">${data.risk_score}</span>
+                </p>
+                <table class="tx-table">
+                    <thead><tr><th>Feature</th><th>Value</th><th>Mean</th><th>Z-Score</th><th>Contribution</th></tr></thead>
+                    <tbody>
+                    ${data.explanation.features.map(f => `
+                        <tr>
+                            <td><code>${f.feature}</code></td>
+                            <td>${f.value}</td>
+                            <td>${f.mean}</td>
+                            <td><strong>${f.z_score}</strong></td>
+                            <td><span class="risk risk-${f.contribution==='high'?'high':(f.contribution==='medium'?'med':'low')}">${f.contribution.toUpperCase()}</span></td>
+                        </tr>
+                    `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+        panel.style.display = 'block';
+        panel.scrollIntoView({behavior: 'smooth'});
+    });
+});
+</script>
+{% endblock %}

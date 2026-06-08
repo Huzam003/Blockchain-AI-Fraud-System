@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ChainNode{% endblock %} | Node :{{ port }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<canvas id="web3-bg"></canvas>
+
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark">◆</div>
+        <div>
+            <div class="brand-name">CHAINNODE</div>
+            <div class="brand-sub">Enterprise Blockchain Infrastructure</div>
+        </div>
+    </div>
+    <div class="node-badge">
+        <span class="dot"></span>
+        NODE <strong>:{{ port }}</strong>
+    </div>
+</header>
+
+<nav class="navbar">
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('wallet_page') }}">Wallets</a>
+    <a href="{{ url_for('send_page') }}">Send</a>
+    <a href="{{ url_for('mining_page') }}">Mine</a>
+    <a href="{{ url_for('explorer_page') }}">Explorer</a>
+    <a href="{{ url_for('fraud_page') }}">Fraud</a>
+    <a href="{{ url_for('analytics_page') }}">Analytics</a>
+    <a href="{{ url_for('peers_page') }}">Peers</a>
+    <a href="{{ url_for('api_docs_page') }}">API</a>
+</nav>
+
+<main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-stack">
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+    <span>SHA-256 - ECDSA SECP256K1 - Proof-of-Work - Isolation Forest</span>
+    <span>Powered by ChainNode Platform - CYS Project</span>
+</footer>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<section class="page-head" style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="subtitle">Live state of this node - auto-refreshes every 3 s</p>
+    </div>
+    <img src="{{ url_for('static', filename='images/cube_dashboard_1780336091896.png') }}" alt="3D Glass Cube" style="height: 120px; object-fit: contain;">
+</section>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-label">Chain length</div>
+        <div class="stat-value" data-stat="chain_length">{{ chain_length }}</div>
+        <div class="stat-foot">blocks</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Mempool</div>
+        <div class="stat-value" data-stat="mempool_size">{{ mempool_size }}</div>
+        <div class="stat-foot">pending tx</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Peers</div>
+        <div class="stat-value" data-stat="peer_count">{{ peer_count }}</div>
+        <div class="stat-foot">connected</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Difficulty</div>
+        <div class="stat-value">{{ difficulty }}</div>
+        <div class="stat-foot">leading zeros</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <section class="panel">
+        <h2 class="panel-title">Recent Blocks <span class="live-dot" title="auto-updating"></span></h2>
+        <div id="recent-blocks-container">
+        {% if recent_blocks %}
+            <div class="block-list">
+                {% for block in recent_blocks %}
+                <div class="block-row">
+                    <div class="block-idx">#{{ block.index }}</div>
+                    <div class="block-info">
+                        <div class="hash-line">
+                            <span class="dim">hash</span>
+                            <code>{{ block.hash[:32] }}...</code>
+                        </div>
+                        <div class="meta-line">
+                            <span>{{ block.transactions|length }} tx</span>
+                            <span>nonce {{ block.nonce }}</span>
+                            <span>diff {{ block.difficulty }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="empty">Genesis block only. Start by creating a wallet and sending a transaction.</p>
+        {% endif %}
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2 class="panel-title">Fraud Detection</h2>
+        <div class="fraud-stats">
+            <div class="fraud-row">
+                <span class="dim">Layer 1 + Layer 2 active</span>
+                <span class="badge {% if fraud_stats.ml_trained %}badge-good{% else %}badge-warn{% endif %}" data-ml-badge>
+                    ML {% if fraud_stats.ml_trained %}TRAINED{% else %}WAITING{% endif %}
+                </span>
+            </div>
+            <div class="fraud-row"><span>Evaluated</span><strong data-fraud="total_evaluated">{{ fraud_stats.total_evaluated }}</strong></div>
+            <div class="fraud-row"><span>Rejected</span><strong data-fraud="total_rejected">{{ fraud_stats.total_rejected }}</strong></div>
+            <div class="fraud-row"><span>Flagged (medium risk)</span><strong data-fraud="total_flagged">{{ fraud_stats.total_flagged }}</strong></div>
+            <div class="fraud-row"><span>ML training samples</span><strong data-fraud="ml_training_size">{{ fraud_stats.ml_training_size }}</strong></div>
+        </div>
+    </section>
+</div>
+
+<style>
+.live-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    margin-left: 0.5rem;
+    box-shadow: 0 0 6px var(--accent);
+    animation: pulse 1.5s ease-in-out infinite;
+    vertical-align: middle;
+}
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let lastChainLength = {{ chain_length }};
+
+async function refreshDashboard() {
+    try {
+        const r = await fetch('/stats');
+        const s = await r.json();
+        document.querySelectorAll('[data-stat]').forEach(el => {
+            const key = el.dataset.stat;
+            if (s[key] !== undefined) el.textContent = s[key];
+        });
+        // Fraud stats
+        Object.entries(s.fraud || {}).forEach(([k, v]) => {
+            const el = document.querySelector(`[data-fraud="${k}"]`);
+            if (el) el.textContent = v;
+        });
+        // Update ML badge
+        const badge = document.querySelector('[data-ml-badge]');
+        if (badge) {
+            badge.textContent = 'ML ' + (s.fraud.ml_trained ? 'TRAINED' : 'WAITING');
+            badge.className = 'badge ' + (s.fraud.ml_trained ? 'badge-good' : 'badge-warn');
+        }
+        // If chain grew, reload recent blocks
+        if (s.chain_length !== lastChainLength) {
+            lastChainLength = s.chain_length;
+            await refreshRecentBlocks();
+        }
+    } catch(e) {}
+}
+
+async function refreshRecentBlocks() {
+    try {
+        const r = await fetch('/chain');
+        const data = await r.json();
+        const recent = data.chain.slice(-5).reverse();
+        const container = document.getElementById('recent-blocks-container');
+        if (recent.length === 0) {
+            container.innerHTML = '<p class="empty">Genesis block only.</p>';
+            return;
+        }
+        container.innerHTML = '<div class="block-list">' + recent.map(b => `
+            <div class="block-row">
+                <div class="block-idx">#${b.index}</div>
+                <div class="block-info">
+                    <div class="hash-line"><span class="dim">hash</span><code>${b.hash.slice(0,32)}...</code></div>
+                    <div class="meta-line">
+                        <span>${b.transactions.length} tx</span>
+                        <span>nonce ${b.nonce}</span>
+                        <span>diff ${b.difficulty}</span>
+                    </div>
+                </div>
+            </div>
+        `).join('') + '</div>';
+    } catch(e) {}
+}
+
+setInterval(refreshDashboard, 3000);
+</script>
+{% endblock %}

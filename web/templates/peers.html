@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Peers{% endblock %}
+{% block content %}
+
+<section class="page-head" style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h1>Peer Network</h1>
+        <p class="subtitle">This node is <code>{{ my_url }}</code></p>
+    </div>
+    <img src="{{ url_for('static', filename='images/network_spheres_1780336119263.png') }}" alt="3D Network Spheres" style="height: 120px; object-fit: contain;">
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">Add peer node</h2>
+    <form method="POST" action="{{ url_for('peers_add') }}" class="form-row">
+        <input type="text" name="url" placeholder="http://127.0.0.1:5002" required />
+        <button type="submit" class="btn-primary">Connect</button>
+    </form>
+    <form method="POST" action="{{ url_for('peers_sync') }}" style="margin-top: 1rem;">
+        <button type="submit" class="btn-secondary">🔄  Sync chain from peers</button>
+    </form>
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">Connected peers ({{ peers|length }})</h2>
+    {% if peers %}
+    <ul class="peer-list">
+        {% for p in peers %}
+        <li><span class="dot"></span> <code>{{ p }}</code></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">No peers yet. Add a peer URL above.</p>
+    {% endif %}
+</section>
+
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Explorer{% endblock %}
+{% block content %}
+
+<section class="page-head">
+    <h1>Chain Explorer</h1>
+    <p class="subtitle">Newest block first - click to expand transactions</p>
+</section>
+
+<div class="explorer">
+{% for block in chain %}
+    <details class="block-card" {% if loop.first %}open{% endif %}>
+        <summary>
+            <div class="block-head">
+                <span class="block-num">#{{ block.index }}</span>
+                <code class="block-hash">{{ block.hash[:48] }}...</code>
+                <span class="block-tx-count">{{ block.transactions|length }} tx</span>
+            </div>
+        </summary>
+
+        <div class="block-body">
+            <div class="block-meta">
+                <div><span class="dim">previous</span><code>{{ block.previous_hash[:32] }}...</code></div>
+                <div><span class="dim">merkle</span><code>{{ block.merkle_root[:32] }}...</code></div>
+                <div><span class="dim">nonce</span><strong>{{ block.nonce }}</strong></div>
+                <div><span class="dim">difficulty</span><strong>{{ block.difficulty }}</strong></div>
+                <div><span class="dim">timestamp</span><strong>{{ block.timestamp|int }}</strong></div>
+            </div>
+
+            {% if block.transactions %}
+            <table class="tx-table">
+                <thead>
+                    <tr><th>Tx ID</th><th>Sender</th><th>Receiver</th><th>Amount</th><th>Risk</th></tr>
+                </thead>
+                <tbody>
+                {% for tx in block.transactions %}
+                    <tr>
+                        <td><code>{{ tx.tx_id[:10] }}...</code></td>
+                        <td><code>{{ (tx.sender[:18] + '...') if tx.sender else 'COINBASE' }}</code></td>
+                        <td><code>{{ tx.receiver[:18] }}...</code></td>
+                        <td>{{ "%.2f"|format(tx.amount) }}</td>
+                        <td>
+                            {% set r = tx.risk_score if tx.risk_score is defined else 0 %}
+                            <span class="risk risk-{{ 'high' if r>75 else ('med' if r>40 else 'low') }}">{{ "%.1f"|format(r) }}</span>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <p class="empty">Genesis - no transactions</p>
+            {% endif %}
+        </div>
+    </details>
+{% endfor %}
+</div>
+
+{% endblock %}

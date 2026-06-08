@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Mine{% endblock %}
+{% block content %}
+
+<section class="page-head">
+    <h1>Mining</h1>
+    <p class="subtitle">Proof-of-Work - find a nonce that makes the block hash start with N zeros</p>
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">Mempool - {{ mempool_size }} pending</h2>
+    {% if mempool %}
+    <table class="tx-table">
+        <thead>
+            <tr><th>Tx ID</th><th>From</th><th>To</th><th>Amount</th><th>Risk</th></tr>
+        </thead>
+        <tbody>
+        {% for tx in mempool %}
+            <tr>
+                <td><code>{{ tx.tx_id[:10] }}...</code></td>
+                <td><code>{{ (tx.sender[:18] + '...') if tx.sender else 'COINBASE' }}</code></td>
+                <td><code>{{ tx.receiver[:18] }}...</code></td>
+                <td>{{ "%.2f"|format(tx.amount) }}</td>
+                <td>
+                    {% set r = tx.risk_score if tx.risk_score is defined else 0 %}
+                    <span class="risk risk-{{ 'high' if r>75 else ('med' if r>40 else 'low') }}">{{ "%.1f"|format(r) }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty">Mempool is empty. Send a transaction first.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2 class="panel-title">Mine next block</h2>
+    {% if wallets %}
+    <form method="POST" action="{{ url_for('mine_submit') }}" class="form-row">
+        <select name="miner" required>
+            <option value="">Select miner wallet (receives reward)</option>
+            {% for w in wallets %}
+            <option value="{{ w.address }}">{{ w.label }} - {{ w.address[:16] }}...</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn-primary">⛏  Start Mining</button>
+    </form>
+    <p class="hint">Mining reward = 50 CRY - paid to the selected wallet as a coinbase transaction in the new block.</p>
+    {% else %}
+    <p class="empty">No wallets to mine to. <a href="{{ url_for('wallet_page') }}">Create one →</a></p>
+    {% endif %}
+</section>
+
+{% endblock %}
